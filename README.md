@@ -1,7 +1,7 @@
 # Relación entre circunferencia de cintura y glucosa
 
-Curso: Sistematización y Métodos Estadísticos
-Actividad: LRPD 3
+- **Curso:** Sistematización y Métodos Estadísticos
+- **Actividad:** LRPD 3
 
 ## Descripción
 Análisis reproducible en R de la asociación entre la circunferencia de cintura (cm) y la glucosa en sangre (mg/dL). Incluye:
@@ -20,7 +20,7 @@ Análisis reproducible en R de la asociación entre la circunferencia de cintura
 ## Estructura del repositorio
 ```
 ├── README.md                  Descripción del proyecto y cómo reproducirlo
-├── analisis.R                 Documento reproducible (código y comentarios)
+├── analisis.qmd               Documento reproducible (código y comentarios)
 ├── analisis.html              Versión compilada del análisis
 ├── data/
 │   └── s09_circunf_glucosa.csv
@@ -50,13 +50,13 @@ Archivo: `data/s09_circunf_glucosa.csv` (1000 observaciones, 7 variables).
 2. Abrir R (o RStudio) y establecer la carpeta del proyecto como directorio de trabajo.
 3. Instalar los paquetes:
    ```r
-   install.packages(c("tidyverse", "here", "rio", "gtsummary", "car"))
+   install.packages(c("tidyverse", "rio", "gtsummary", "car", "flextable", "here", "quarto"))
    ```
-4. Ejecutar `analisis.R`.
+4. Abrir `analisis.qmd` y ejecutarlo.
 5. Para generar el HTML:
    ```r
-   rmarkdown::render("analisis.R")
+   quarto::quarto_render("analisis.qmd")
    ```
 
 ## Uso de IA
-[Completar con honestidad: por ejemplo, "Se usó Claude (Anthropic) como apoyo para entender la organización del repositorio y redactar borradores del README e informe. El grupo revisó y verificó el contenido."]
+El grupo usó Claude (Anthropic) como herramienta de apoyo para entender cómo organizar un repositorio en GitHub, redactar borradores del README y del informe, y revisar errores del código, por ejemplo rutas de archivos que no funcionaban en otra computadora. Todo lo sugerido fue revisado, probado y corregido por el grupo. El análisis estadístico se ejecutó con los datos asignados y los resultados se verificaron con la salida del propio código. La responsabilidad de las decisiones y de la interpretación es de los integrantes.
