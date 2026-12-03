@@ -12,10 +12,10 @@ Análisis reproducible en R de la asociación entre la circunferencia de cintura
 - ANOVA de glucosa por tabaquismo
 
 ## Integrantes
-- Ariana (@USUARIO1): datos y exploración
-- Valentina (@USUARIO2): modelo y pruebas
-- Yamile (@USUARIO3): repositorio
-- Renzo (@USUARIO4): informe
+- Ariana (@aricastr1406-cloud): datos y exploración
+- Valentina (@manriquevalentina02-alt): modelo y pruebas
+- Yamile (@sanchezsalvadorc2-spec): repositorio
+- Renzo (@renzorojas0701-boop): informe
 
 ## Estructura del repositorio
 ```
