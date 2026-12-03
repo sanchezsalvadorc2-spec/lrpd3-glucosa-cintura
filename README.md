@@ -7,7 +7,7 @@
 Análisis reproducible en R de la asociación entre la circunferencia de cintura (cm) y la glucosa en sangre (mg/dL). Incluye:
 
 - Exploración descriptiva de los datos
-- Regresión lineal simple (glucosa ~ circunferencia de cintura)
+- Regresión lineal simple (glucosa ~ circunferencia de cintura), con errores estándar robustos HC3
 - Prueba t de glucosa por sexo
 - ANOVA de glucosa por tabaquismo
 
@@ -25,8 +25,9 @@ Análisis reproducible en R de la asociación entre la circunferencia de cintura
 ├── data/
 │   └── s09_circunf_glucosa.csv
 ├── resultados/
-│   ├── tabla_modelo.docx      Tabla del modelo final
-│   └── figuras/               Gráficos guardados
+│   └── figuras/
+│       ├── figura_modelo.png  Figura del modelo final
+│       └── tabla_modelo.docx  Tabla del modelo final (errores robustos HC3)
 └── informe.pdf                Informe de la actividad
 ```
 
