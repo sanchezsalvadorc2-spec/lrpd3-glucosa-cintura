@@ -1,0 +1,458 @@
+---
+title: "Relación entre la circunferencia de cintura y la glucosa"
+author: "Grupo – LRPD 3"
+format: html
+editor: source
+---
+
+## 1. Cargar paquetes
+
+```{r}
+library(tidyverse)
+library(rio)
+library(gtsummary)
+library(car)
+library(here)
+library(flextable)
+library(broom.helpers)
+```
+
+## 2. Cargar datos
+
+```{r}
+circun_glucosa <- import("data/s09_circunf_glucosa.csv")
+
+dim(circun_glucosa)
+glimpse(circun_glucosa)
+```
+### Revisión de los datos
+
+```{r}
+# Valores perdidos
+colSums(is.na(circun_glucosa))
+
+# Observaciones completas para el modelo
+circun_glucosa |>
+  filter(!is.na(glucosa_mg_dL) & 
+         !is.na(circunf_cintura_cm)) |>
+  nrow()
+
+# Valores extremos
+summary(circun_glucosa$glucosa_mg_dL)
+
+circun_glucosa |>
+  filter(glucosa_mg_dL > 200) |>
+  nrow()
+
+# Filas duplicadas
+sum(duplicated(circun_glucosa))
+```
+### Tabla descriptiva
+
+```{r}
+theme_gtsummary_language("es")
+
+circun_glucosa |>
+  select(glucosa_mg_dL, circunf_cintura_cm, sexo, tabaquismo) |>
+  tbl_summary(
+    label = list(
+      glucosa_mg_dL ~ "Glucosa en ayunas (mg/dL)",
+      circunf_cintura_cm ~ "Circunferencia de cintura (cm)",
+      sexo ~ "Sexo",
+      tabaquismo ~ "Tabaquismo"
+    )
+  ) |>
+  modify_caption("Características de la muestra")
+```
+## 3. Exploración de datos
+
+### Histograma de glucosa
+
+```{r}
+circun_glucosa |>
+  ggplot(aes(x = glucosa_mg_dL)) +
+  geom_histogram(color = "white") +
+  geom_vline(
+    xintercept = mean(circun_glucosa$glucosa_mg_dL, na.rm = TRUE),
+    color = "darkred", linewidth = 1.5
+  ) +
+  labs(x = "Glucosa (mg/dL)", y = "Frecuencia")
+
+# Promedio de glucosa
+mean(circun_glucosa$glucosa_mg_dL, na.rm = TRUE)
+```
+### Gráfico de dispersión de glucosa y cintura
+
+```{r}
+circun_glucosa |>
+  filter(!is.na(glucosa_mg_dL) &
+         !is.na(circunf_cintura_cm)) |>
+  ggplot(aes(x = circunf_cintura_cm, y = glucosa_mg_dL)) +
+  geom_point(color = "gray50", alpha = 0.6) +
+  geom_smooth(method = "lm", se = TRUE, color = "darkred") +
+  labs(
+    x = "Circunferencia de cintura (cm)",
+    y = "Glucosa en ayunas (mg/dL)"
+  )
+```
+## 4. Modelo final: regresión lineal simple
+
+Se realizó un modelo de regresión lineal simple para evaluar la asociación entre la circunferencia de cintura y los niveles de glucosa en ayunas.
+
+### Modelo de regresión
+
+```{r}
+modelo <- lm(glucosa_mg_dL ~ circunf_cintura_cm,
+             data = circun_glucosa)
+
+summary(modelo)
+summary(modelo)$coef
+confint(modelo)
+```
+### Tabla del modelo
+
+```{r}
+theme_gtsummary_language("es")
+
+tabla_reporte <- tbl_regression(
+  modelo,
+  intercept = TRUE,
+  tidy_fun = function(x, ...) {
+    broom::tidy(
+      lmtest::coeftest(
+        x,
+        vcov. = sandwich::vcovHC(x, type = "HC3")
+      ),
+      conf.int = TRUE
+    )
+  },
+  estimate_fun = function(x) style_sigfig(x, digits = 4),
+  pvalue_fun = function(x) style_pvalue(x, digits = 3),
+  label = list(
+    circunf_cintura_cm ~ "Circunferencia de cintura (cm)"
+  )
+) |>
+  modify_caption("Modelo de regresión lineal con errores robustos HC3")
+
+tabla_reporte
+```
+```{r}
+# Crear carpeta de resultados
+dir.create("resultados", showWarnings = FALSE)
+
+# Exportar tabla del modelo
+flextable::save_as_docx(
+  gtsummary::as_flex_table(tabla_reporte),
+  path = "resultados/tabla_modelo.docx"
+)
+```
+### Figura del modelo final
+
+```{r}
+figura_modelo <- ggplot(
+  model.frame(modelo),
+  aes(x = circunf_cintura_cm, y = glucosa_mg_dL)
+) +
+  geom_point(color = "gray50", alpha = 0.6) +
+  geom_smooth(method = "lm", formula = y ~ x,
+              se = FALSE, color = "darkred") +
+  labs(
+    title = "Relación entre circunferencia de cintura y glucosa",
+    subtitle = "Modelo de regresión lineal simple",
+    x = "Circunferencia de cintura (cm)",
+    y = "Glucosa en ayunas (mg/dL)"
+  ) +
+  theme_minimal()
+
+figura_modelo
+
+# Crear carpeta para figuras
+dir.create("resultados/figuras",
+           showWarnings = FALSE,
+           recursive = TRUE)
+
+# Guardar figura en PNG
+ggsave(
+  filename = "resultados/figuras/figura_modelo.png",
+  plot = figura_modelo,
+  width = 9,
+  height = 6,
+  dpi = 300
+)
+```
+
+
+### Evaluación de los supuestos del modelo
+
+```{r}
+par(mfrow = c(2, 2))
+plot(modelo)
+par(mfrow = c(1, 1))
+```
+
+### Normalidad de los residuos y homocedasticidad
+
+```{r}
+shapiro.test(residuals(modelo))
+
+car::ncvTest(modelo)
+```
+### Interpretación de los supuestos
+
+La prueba de Shapiro-Wilk presentó un valor p menor a 0.001, lo que indica que los residuos no siguen una distribución normal. Asimismo, la prueba de varianza no constante evidenció heterocedasticidad (p < 0.001). Por esta razón, se utilizaron errores estándar robustos HC3, manteniendo el modelo de regresión lineal simple y las observaciones originales.
+
+### Corrección mediante errores estándar robustos
+
+```{r}
+lmtest::coeftest(
+  modelo,
+  vcov. = sandwich::vcovHC(modelo, type = "HC3")
+)
+
+lmtest::coefci(
+  modelo,
+  vcov. = sandwich::vcovHC(modelo, type = "HC3")
+)
+```
+## 5. Interpretación del modelo
+
+```{r}
+# Número de observaciones utilizadas
+nobs(modelo)
+
+# Coeficiente de determinación
+summary(modelo)$r.squared
+
+# Porcentaje de variabilidad explicada
+summary(modelo)$r.squared * 100
+```
+
+### Intercepto
+
+El intercepto obtenido fue de 59.47 mg/dL, que corresponde al valor estimado de glucosa cuando la circunferencia de cintura es igual a 0 cm. Sin embargo, este resultado no tiene una interpretación clínica directa, ya que dicho valor de cintura no es fisiológicamente posible.
+
+### Pendiente
+
+Por cada centímetro adicional de circunferencia de cintura, los niveles de glucosa aumentan en promedio 0.4997 mg/dL. Esto indica una asociación positiva entre ambas variables.
+
+### Significancia estadística
+
+Luego de aplicar los errores estándar robustos HC3, se obtuvo un valor p de 3.555 × 10⁻¹⁴, siendo menor a 0.05. Por lo tanto, se rechaza la hipótesis nula y se encuentra evidencia de una asociación lineal estadísticamente significativa entre la circunferencia de cintura y la glucosa.
+
+### Intervalo de confianza
+
+El intervalo de confianza robusto al 95 % para la pendiente fue de 0.3722 a 0.6272 mg/dL por cada centímetro adicional de cintura. Como este intervalo no incluye el cero, respalda la existencia de una asociación positiva.
+
+### Coeficiente de determinación (R²)
+
+El R² obtenido fue de 0.08714, lo que indica que la circunferencia de cintura explica el 8.71 % de la variabilidad de los niveles de glucosa. Si bien la asociación es significativa, la capacidad explicativa del modelo es baja, por lo que existen otros factores que podrían estar relacionados con los niveles de glucosa.
+
+### Observaciones utilizadas
+
+De las 1000 observaciones iniciales, se utilizaron 965 para el modelo de regresión, debido a que 35 presentaban valores faltantes en la variable circunferencia de cintura. Se conservaron los valores elevados de glucosa al no contar con evidencia de que correspondieran a errores de registro.
+
+### Limitaciones del modelo
+
+Se identificó falta de normalidad y heterocedasticidad en los residuos. Aunque se utilizaron errores estándar robustos HC3 para mejorar la inferencia frente a la heterocedasticidad, los resultados deben interpretarse con cautela y no permiten establecer una relación de causalidad.
+
+## 6. Prueba t: glucosa según sexo
+
+Se realizó una comparación de los niveles medios de glucosa en ayunas según el sexo.
+
+### Hipótesis
+
+- H0: Las medias de glucosa son iguales en ambos sexos.
+- H1: Las medias de glucosa son diferentes entre ambos sexos.
+
+### Estadísticos descriptivos
+
+```{r}
+aggregate(
+  glucosa_mg_dL ~ sexo,
+  data = circun_glucosa,
+  FUN = function(x) c(
+    n = length(x),
+    media = mean(x),
+    de = sd(x)
+  )
+)
+```
+
+### Gráfico de cajas
+
+```{r}
+ggplot(circun_glucosa,
+       aes(x = sexo, y = glucosa_mg_dL, fill = sexo)) +
+  geom_boxplot() +
+  labs(
+    x = "Sexo",
+    y = "Glucosa en ayunas (mg/dL)",
+    title = "Distribución de glucosa según sexo"
+  ) +
+  theme_minimal()
+```
+
+### Evaluación de la normalidad
+
+```{r}
+shapiro.test(
+  circun_glucosa$glucosa_mg_dL[
+    circun_glucosa$sexo == "Masculino"]
+)
+
+shapiro.test(
+  circun_glucosa$glucosa_mg_dL[
+    circun_glucosa$sexo == "Femenino"]
+)
+```
+
+### Evaluación de la homogeneidad de varianzas
+
+```{r}
+car::leveneTest(
+  glucosa_mg_dL ~ as.factor(sexo),
+  data = circun_glucosa
+)
+```
+### Interpretación de los supuestos
+
+La prueba de Shapiro-Wilk presentó valores p menores a 0.001 en ambos grupos, indicando que los niveles de glucosa no siguen una distribución normal. Sin embargo, debido al tamaño de muestra de cada grupo y considerando el teorema central del límite, se decidió continuar con la prueba t. Por otro lado, la prueba de Levene obtuvo un valor p de 0.1394, por lo que no se encontró evidencia suficiente de diferencias entre las varianzas.
+
+### Prueba t de Student para muestras independientes
+
+```{r}
+res_t <- t.test(
+  glucosa_mg_dL ~ sexo,
+  data = circun_glucosa,
+  var.equal = TRUE,
+  conf.level = 0.95
+)
+
+res_t
+```
+### Interpretación de los resultados
+
+La prueba t de Student presentó un valor p de 0.0002304, menor al nivel de significancia de 0.05, por lo que se rechaza la hipótesis nula. Se encontraron diferencias estadísticamente significativas en los niveles medios de glucosa según el sexo. El grupo masculino presentó una media de 113.35 mg/dL, mientras que el femenino obtuvo 106.59 mg/dL, con una diferencia de aproximadamente 6.76 mg/dL. Además, el intervalo de confianza al 95 % no incluye el cero, lo que respalda este resultado. Sin embargo, esta diferencia no implica necesariamente una relación causal ni relevancia clínica.
+
+## 7. ANOVA: glucosa según tabaquismo
+
+Se realizó un análisis de varianza de un factor para determinar si existen diferencias en los niveles medios de glucosa según el hábito de tabaquismo.
+
+### Hipótesis
+
+- H0: Las medias de glucosa son iguales en los tres grupos de tabaquismo.
+- H1: Al menos una de las medias de glucosa es diferente.
+
+### Estadísticos descriptivos
+
+```{r}
+circun_glucosa$tabaquismo <- as.factor(
+  circun_glucosa$tabaquismo
+)
+
+aggregate(
+  glucosa_mg_dL ~ tabaquismo,
+  data = circun_glucosa,
+  FUN = function(x) c(
+    n = length(x),
+    media = mean(x),
+    de = sd(x)
+  )
+)
+```
+
+### Gráfico de cajas
+
+```{r}
+ggplot(circun_glucosa,
+       aes(x = tabaquismo,
+           y = glucosa_mg_dL,
+           fill = tabaquismo)) +
+  geom_boxplot() +
+  labs(
+    x = "Tabaquismo",
+    y = "Glucosa en ayunas (mg/dL)",
+    title = "Distribución de glucosa según tabaquismo"
+  ) +
+  theme_minimal()
+```
+
+### Evaluación de la normalidad
+
+```{r}
+shapiro.test(
+  circun_glucosa$glucosa_mg_dL[
+    circun_glucosa$tabaquismo == "nunca"]
+)
+
+shapiro.test(
+  circun_glucosa$glucosa_mg_dL[
+    circun_glucosa$tabaquismo == "exfumador"]
+)
+
+shapiro.test(
+  circun_glucosa$glucosa_mg_dL[
+    circun_glucosa$tabaquismo == "actual"]
+)
+```
+
+### Evaluación de la homogeneidad de varianzas
+
+```{r}
+car::leveneTest(
+  glucosa_mg_dL ~ tabaquismo,
+  data = circun_glucosa
+)
+```
+### Interpretación de los supuestos
+
+La prueba de Shapiro-Wilk presentó valores p menores a 0.001 en los tres grupos, indicando que los datos no siguen una distribución normal. Asimismo, la prueba de Levene obtuvo un valor p de 0.02038, evidenciando diferencias significativas entre las varianzas. Debido a estas condiciones y a los diferentes tamaños de muestra, se decidió utilizar el ANOVA de Welch, que no requiere igualdad de varianzas.
+
+### ANOVA de Welch
+
+```{r}
+res_anova <- oneway.test(
+  glucosa_mg_dL ~ tabaquismo,
+  data = circun_glucosa,
+  var.equal = FALSE
+)
+
+res_anova
+```
+### Interpretación del ANOVA de Welch
+
+El ANOVA de Welch presentó un estadístico F de 6.1581 y un valor p de 0.002358, menor al nivel de significancia de 0.05. Por lo tanto, se rechaza la hipótesis nula, encontrándose diferencias estadísticamente significativas en los niveles medios de glucosa entre al menos dos de los grupos de tabaquismo. Sin embargo, este resultado no permite identificar específicamente entre qué grupos existen diferencias, por lo que se realizó una prueba post hoc de Games-Howell.
+
+### Comparaciones múltiples: Games-Howell
+
+Se utilizó la prueba post hoc de Games-Howell debido a la falta de homogeneidad de varianzas y a los diferentes tamaños de muestra entre los grupos.
+
+```{r}
+res_posthoc <- rstatix::games_howell_test(
+  circun_glucosa,
+  glucosa_mg_dL ~ tabaquismo,
+  conf.level = 0.95
+)
+
+res_posthoc
+```
+### Interpretación de Games-Howell
+
+La prueba de Games-Howell mostró diferencias estadísticamente significativas entre los exfumadores y las personas que nunca fumaron (p = 0.0024). Los exfumadores presentaron niveles medios de glucosa superiores en aproximadamente 7.56 mg/dL, con un intervalo de confianza al 95 % para esta diferencia de 2.28 a 12.84 mg/dL. En las otras dos comparaciones no se encontraron diferencias significativas.
+
+## 8. Conclusiones
+
+Se encontró una asociación positiva y significativa entre la circunferencia de cintura y la glucosa, aunque el modelo solo explicó el 8.71 % de su variabilidad. Los hombres presentaron niveles medios de glucosa superiores a los de las mujeres. En cuanto al tabaquismo, se encontraron diferencias significativas entre los exfumadores y quienes nunca fumaron. Se utilizaron métodos estadísticos robustos cuando fue necesario debido al incumplimiento de algunos supuestos. Estos resultados permiten identificar asociaciones, pero no establecer causalidad.
+
+## 9. Decisiones tomadas durante el análisis
+
+- Se utilizaron 965 observaciones para la regresión lineal debido a los 35 valores faltantes en la circunferencia de cintura.
+- Se conservaron los valores elevados de glucosa porque no se encontró evidencia de que fueran errores de registro.
+- Se aplicaron errores estándar robustos HC3 debido a la heterocedasticidad de los residuos del modelo.
+- Se utilizó la prueba de Levene en lugar de la prueba F debido a la falta de normalidad de los datos.
+- Se mantuvo la prueba t de Student considerando el tamaño de muestra y los resultados de Levene.
+- Se reemplazó el ANOVA clásico por el ANOVA de Welch debido a la desigualdad de varianzas.
+- Se utilizó Games-Howell en lugar de Tukey para identificar las diferencias entre los grupos de tabaquismo.
+- Se utilizaron rutas relativas para facilitar la reproducción del análisis en otras computadoras.
+- Se solucionó el problema de generación de la tabla del modelo mediante la instalación del paquete broom.helpers.
+
