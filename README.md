@@ -19,16 +19,23 @@ Análisis reproducible en R de la asociación entre la circunferencia de cintura
 
 ## Estructura del repositorio
 ```
-├── README.md                  Descripción del proyecto y cómo reproducirlo
-├── analisis.qmd               Documento reproducible (código y comentarios)
-├── analisis.html              Versión compilada del análisis
+├── README.md                          Descripción del proyecto y cómo reproducirlo
+├── analisis.qmd                       Documento reproducible (código y comentarios)
+├── analisis.html                      Versión compilada del análisis
 ├── data/
-│   └── s09_circunf_glucosa.csv
+│   └── s09_circunf_glucosa.csv        Base de datos asignada
 ├── resultados/
 │   └── figuras/
-│       ├── figura_modelo.png  Figura del modelo final
-│       └── tabla_modelo.docx  Tabla del modelo final (errores robustos HC3)
-└── informe.pdf                Informe de la actividad
+│       ├── histograma_glucosa.png
+│       ├── Distribución de glucosa.jpeg
+│       ├── dispersion_glucosa_cintura.png
+│       ├── figura_modelo.png          Figura del modelo final
+│       ├── supuesto.jpeg              Evaluación de supuestos del modelo
+│       ├── D. de glucosa según sexo.jpeg
+│       ├── boxplot._tabaquismo.jpeg
+│       ├── tabla_descriptiva.docx     Tabla descriptiva de la muestra
+│       └── tabla_modelo.docx          Tabla del modelo final (errores robustos HC3)
+└── informe.pdf                        Informe de la actividad
 ```
 
 ## Datos
@@ -60,4 +67,4 @@ Archivo: `data/s09_circunf_glucosa.csv` (1000 observaciones, 7 variables).
    ```
 
 ## Uso de IA
-El grupo usó Claude (Anthropic) como herramienta de apoyo para entender cómo organizar un repositorio en GitHub, redactar borradores del README y del informe, y revisar errores del código, por ejemplo rutas de archivos que no funcionaban en otra computadora. Todo lo sugerido fue revisado, probado y corregido por el grupo. El análisis estadístico se ejecutó con los datos asignados y los resultados se verificaron con la salida del propio código. La responsabilidad de las decisiones y de la interpretación es de los integrantes.
+El grupo usó Claude (Anthropic) como herramienta de apoyo para entender cómo organizar un repositorio en GitHub y revisar errores del código, por ejemplo rutas de archivos que no funcionaban en otra computadora. Todo lo sugerido fue revisado, probado y corregido por el grupo. El análisis estadístico se ejecutó con los datos asignados y los resultados se verificaron con la salida del propio código. La responsabilidad de las decisiones y de la interpretación es de los integrantes.
